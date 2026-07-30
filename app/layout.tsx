@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "ApprenticeLog", template: "%s · ApprenticeLog" },
-  description: "The digital logbook trade apprentices actually deserve. Log hours, track skill sign-offs, and generate compliance reports — replacing paper books that go missing.",
-  keywords: ["trade apprentice", "apprenticeship logbook", "electrician apprentice", "skill sign-off", "compliance report"],
+  description: "A free, browser-based logbook for trade apprentices. Log hours, track competency sign-offs, and export your record — replacing paper books that go missing. Your data stays in your browser.",
+  keywords: ["trade apprentice", "apprenticeship logbook", "electrician apprentice", "skill sign-off", "hours tracking"],
   openGraph: {
     title: "ApprenticeLog — Trade Apprenticeship Logbook",
-    description: "Replacing 40 years of paper logbooks with something that actually works.",
+    description: "A free, local-first logbook: log hours, record supervisor sign-offs, export to CSV.",
     type: "website",
   },
 };

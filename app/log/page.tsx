@@ -1,36 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-
-type LogEntry = {
-  id: string;
-  date: string;
-  task: string;
-  category: string;
-  site: string;
-  hours: number;
-  notes: string;
-  status: "pending" | "signed";
-  createdAt: string;
-};
-
-const CATEGORIES = [
-  "Electrical Installation",
-  "Switchboard & Distribution",
-  "Cable Management",
-  "Testing & Commissioning",
-  "Fault Finding",
-  "Motor Circuits",
-  "Lighting Systems",
-  "Safety & Compliance",
-];
-
-const SAMPLE_ENTRIES: LogEntry[] = [
-  { id: "1", date: "2026-07-07", task: "Cable installation — conduit run, Level 3", category: "Cable Management", site: "Commercial Site, CBD", hours: 6.5, notes: "", status: "signed", createdAt: "2026-07-07T09:00:00Z" },
-  { id: "2", date: "2026-07-08", task: "Switchboard wiring — main distribution board", category: "Switchboard & Distribution", site: "Commercial Site, CBD", hours: 4, notes: "Assisted senior sparky", status: "signed", createdAt: "2026-07-08T08:30:00Z" },
-  { id: "3", date: "2026-07-09", task: "Testing and tagging — portable appliances", category: "Testing & Commissioning", site: "Office Fitout, North", hours: 3.5, notes: "", status: "pending", createdAt: "2026-07-09T14:00:00Z" },
-  { id: "4", date: "2026-07-10", task: "Motor circuit installation — 3 phase", category: "Motor Circuits", site: "Industrial Plant", hours: 5, notes: "First 3-phase install", status: "pending", createdAt: "2026-07-10T07:30:00Z" },
-];
+import {
+  type LogEntry,
+  CATEGORIES,
+  loadEntries,
+  saveEntries,
+  loadTarget,
+  newId,
+  seedExamples,
+  formatDate,
+} from "../lib/logbook";
 
 function todayISO() {
   return new Date().toISOString().split("T")[0];
@@ -38,10 +18,12 @@ function todayISO() {
 
 export default function LogPage() {
   const [entries, setEntries] = useState<LogEntry[]>([]);
+  const [target, setTarget] = useState(800);
+  const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState({
     date: todayISO(),
     task: "",
-    category: CATEGORIES[0],
+    category: CATEGORIES[0] as string,
     site: "",
     hours: 4,
     notes: "",
@@ -49,49 +31,48 @@ export default function LogPage() {
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("al_logs");
-      if (raw) {
-        const parsed = JSON.parse(raw) as LogEntry[];
-        setEntries(parsed.length > 0 ? parsed : SAMPLE_ENTRIES);
-      } else {
-        setEntries(SAMPLE_ENTRIES);
-      }
-    } catch {
-      setEntries(SAMPLE_ENTRIES);
-    }
+    setEntries(loadEntries());
+    setTarget(loadTarget());
+    setLoaded(true);
   }, []);
+
+  function persist(updated: LogEntry[]) {
+    setEntries(updated);
+    saveEntries(updated);
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!form.task.trim() || !form.site.trim()) return;
     const newEntry: LogEntry = {
-      id: Date.now().toString(),
+      id: newId(),
       date: form.date,
-      task: form.task,
+      task: form.task.trim(),
       category: form.category,
-      site: form.site,
+      site: form.site.trim(),
       hours: form.hours,
-      notes: form.notes,
+      notes: form.notes.trim(),
       status: "pending",
       createdAt: new Date().toISOString(),
     };
-    const updated = [newEntry, ...entries];
-    setEntries(updated);
-    localStorage.setItem("al_logs", JSON.stringify(updated));
+    persist([newEntry, ...entries]);
     setForm({ date: todayISO(), task: "", category: CATEGORIES[0], site: "", hours: 4, notes: "" });
     setSubmitted(true);
     setTimeout(() => setSubmitted(false), 3000);
   }
 
-  const totalHours = entries.reduce((s, e) => s + e.hours, 0);
-  const progressPct = Math.min((totalHours / 800) * 100, 100);
-  const recent = entries.slice(0, 10);
-
-  function formatDate(iso: string) {
-    const [y, m, d] = iso.split("-");
-    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+  function deleteEntry(id: string) {
+    persist(entries.filter((e) => e.id !== id));
   }
+
+  function loadExamples() {
+    persist([...seedExamples(), ...entries]);
+  }
+
+  const totalHours = entries.reduce((s, e) => s + e.hours, 0);
+  const progressPct = target > 0 ? Math.min((totalHours / target) * 100, 100) : 0;
+  const pendingCount = entries.filter((e) => e.status === "pending").length;
+  const recent = entries.slice(0, 10);
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
@@ -121,7 +102,7 @@ export default function LogPage() {
       {/* NAV */}
       <nav className="nav">
         <Link href="/" className="nav-logo">
-          <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
             <rect width="34" height="34" rx="9" fill="url(#al-bg-log)"/>
             <path d="M11 24l6-14 6 14M13 20h8" stroke="url(#al-text-log)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             <defs>
@@ -150,7 +131,7 @@ export default function LogPage() {
               Log Hours
             </h1>
             <p style={{ color: "var(--text-dim)", fontSize: "0.95rem" }}>
-              Record your work sessions. Each entry is submitted for supervisor sign-off.
+              Record your work sessions. Each entry is saved in your browser and marked pending until a supervisor signs it off.
             </p>
           </div>
         </div>
@@ -167,6 +148,10 @@ export default function LogPage() {
                 box-shadow: 0 0 0 3px rgba(0,200,255,0.08);
               }
               .entry-card:hover { border-color: rgba(0,200,255,0.25) !important; }
+              .entry-del { opacity: 0; transition: opacity 0.15s; background:none; border:none; cursor:pointer; color:var(--text-mute); font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:6px; }
+              .entry-card:hover .entry-del { opacity: 1; }
+              .entry-del:hover { color: var(--warn); }
+              @media (hover: none) { .entry-del { opacity: 1; } }
             `}</style>
 
             {/* LEFT: FORM */}
@@ -178,7 +163,7 @@ export default function LogPage() {
                 </div>
 
                 {submitted && (
-                  <div style={{ margin: "1rem 1.5rem 0", padding: "0.875rem 1.25rem", background: "rgba(52,211,153,0.1)", border: "1px solid rgba(52,211,153,0.3)", borderRadius: "var(--radius-sm)", color: "var(--pass)", fontWeight: 700, fontSize: "0.875rem" }}>
+                  <div role="status" style={{ margin: "1rem 1.5rem 0", padding: "0.875rem 1.25rem", background: "rgba(52,211,153,0.1)", border: "1px solid rgba(52,211,153,0.3)", borderRadius: "var(--radius-sm)", color: "var(--pass)", fontWeight: 700, fontSize: "0.875rem" }}>
                     Entry logged — awaiting supervisor sign-off.
                   </div>
                 )}
@@ -187,25 +172,28 @@ export default function LogPage() {
                   {/* Date + Hours row */}
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                     <div>
-                      <label style={labelStyle}>Date</label>
+                      <label style={labelStyle} htmlFor="f-date">Date</label>
                       <input
+                        id="f-date"
                         type="date"
                         required
                         value={form.date}
-                        onChange={(e) => setForm(f => ({ ...f, date: e.target.value }))}
+                        max={todayISO()}
+                        onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
                         style={{ ...inputStyle, colorScheme: "dark" }}
                       />
                     </div>
                     <div>
-                      <label style={labelStyle}>Hours Worked</label>
+                      <label style={labelStyle} htmlFor="f-hours">Hours Worked</label>
                       <input
+                        id="f-hours"
                         type="number"
                         required
                         min={0.5}
-                        max={12}
+                        max={16}
                         step={0.5}
                         value={form.hours}
-                        onChange={(e) => setForm(f => ({ ...f, hours: parseFloat(e.target.value) }))}
+                        onChange={(e) => setForm((f) => ({ ...f, hours: parseFloat(e.target.value) || 0 }))}
                         style={inputStyle}
                       />
                     </div>
@@ -213,13 +201,14 @@ export default function LogPage() {
 
                   {/* Task */}
                   <div>
-                    <label style={labelStyle}>Task Description</label>
+                    <label style={labelStyle} htmlFor="f-task">Task Description</label>
                     <textarea
+                      id="f-task"
                       required
                       rows={2}
                       placeholder="Describe the work performed (e.g. Cable installation — conduit run, Level 3)"
                       value={form.task}
-                      onChange={(e) => setForm(f => ({ ...f, task: e.target.value }))}
+                      onChange={(e) => setForm((f) => ({ ...f, task: e.target.value }))}
                       style={{ ...inputStyle, resize: "vertical", minHeight: "72px" }}
                     />
                   </div>
@@ -227,11 +216,12 @@ export default function LogPage() {
                   {/* Category + Site row */}
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                     <div>
-                      <label style={labelStyle}>Category</label>
+                      <label style={labelStyle} htmlFor="f-cat">Competency</label>
                       <select
+                        id="f-cat"
                         required
                         value={form.category}
-                        onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))}
+                        onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
                         style={{ ...inputStyle, cursor: "pointer" }}
                       >
                         {CATEGORIES.map((c) => (
@@ -240,13 +230,14 @@ export default function LogPage() {
                       </select>
                     </div>
                     <div>
-                      <label style={labelStyle}>Site / Location</label>
+                      <label style={labelStyle} htmlFor="f-site">Site / Location</label>
                       <input
+                        id="f-site"
                         type="text"
                         required
-                        placeholder="e.g. Commercial Site, CBD"
+                        placeholder="e.g. Commercial fit-out, CBD"
                         value={form.site}
-                        onChange={(e) => setForm(f => ({ ...f, site: e.target.value }))}
+                        onChange={(e) => setForm((f) => ({ ...f, site: e.target.value }))}
                         style={inputStyle}
                       />
                     </div>
@@ -254,12 +245,13 @@ export default function LogPage() {
 
                   {/* Notes */}
                   <div>
-                    <label style={labelStyle}>Notes <span style={{ fontWeight: 400, opacity: 0.6 }}>(optional)</span></label>
+                    <label style={labelStyle} htmlFor="f-notes">Notes <span style={{ fontWeight: 400, opacity: 0.6 }}>(optional)</span></label>
                     <textarea
+                      id="f-notes"
                       rows={2}
                       placeholder="Any additional notes for your supervisor"
                       value={form.notes}
-                      onChange={(e) => setForm(f => ({ ...f, notes: e.target.value }))}
+                      onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                       style={{ ...inputStyle, resize: "vertical", minHeight: "64px" }}
                     />
                   </div>
@@ -273,6 +265,11 @@ export default function LogPage() {
                   </button>
                 </form>
               </div>
+
+              <p style={{ fontSize: "0.75rem", color: "var(--text-mute)", marginTop: "0.85rem", lineHeight: 1.6 }}>
+                Your logbook is stored only in this browser on this device. Nothing is uploaded. Export a copy from the{" "}
+                <Link href="/dashboard" style={{ color: "var(--ink)" }}>dashboard</Link> to keep a backup.
+              </p>
             </div>
 
             {/* RIGHT: RECENT ENTRIES */}
@@ -284,14 +281,14 @@ export default function LogPage() {
                   <span style={{ fontSize: "1.75rem", fontWeight: 900, color: "var(--ink)", letterSpacing: "-0.03em" }}>{totalHours.toFixed(1)} hrs</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", color: "var(--text-mute)", marginBottom: "0.5rem" }}>
-                  <span>Progress to 800h</span>
+                  <span>Progress to {target}h</span>
                   <span style={{ color: "var(--text-dim)", fontWeight: 600 }}>{progressPct.toFixed(1)}%</span>
                 </div>
                 <div style={{ background: "var(--bg3)", borderRadius: 100, height: 6, overflow: "hidden" }}>
                   <div style={{ width: `${progressPct}%`, height: "100%", background: "linear-gradient(90deg, var(--ink), var(--pass))", borderRadius: 100, transition: "width 0.4s" }} />
                 </div>
                 <div style={{ marginTop: "0.5rem", fontSize: "0.75rem", color: "var(--text-mute)" }}>
-                  {Math.max(0, 800 - totalHours).toFixed(1)} hours remaining of 800h requirement
+                  {Math.max(0, target - totalHours).toFixed(1)} hours remaining · {pendingCount} awaiting sign-off
                 </div>
               </div>
 
@@ -302,9 +299,19 @@ export default function LogPage() {
                   <span style={{ fontSize: "0.75rem", color: "var(--text-mute)" }}>{entries.length} total</span>
                 </div>
 
-                {recent.length === 0 ? (
+                {!loaded ? (
                   <div style={{ padding: "2rem 1.5rem", textAlign: "center", color: "var(--text-mute)", fontSize: "0.875rem" }}>
-                    No entries yet. Log your first session.
+                    Loading…
+                  </div>
+                ) : recent.length === 0 ? (
+                  <div style={{ padding: "2rem 1.5rem", textAlign: "center", color: "var(--text-mute)", fontSize: "0.875rem" }}>
+                    <p style={{ marginBottom: "1rem" }}>No entries yet. Log your first session using the form.</p>
+                    <button onClick={loadExamples} className="btn-ghost" style={{ fontSize: "0.8rem", padding: "0.6rem 1.25rem" }}>
+                      Load example entries
+                    </button>
+                    <p style={{ marginTop: "0.75rem", fontSize: "0.72rem", color: "var(--text-mute)" }}>
+                      Adds four sample entries so you can try the tool. All start unsigned.
+                    </p>
                   </div>
                 ) : (
                   <div>
@@ -312,7 +319,7 @@ export default function LogPage() {
                       <div
                         key={entry.id}
                         className="entry-card"
-                        style={{ padding: "0.875rem 1.25rem", borderBottom: "1px solid var(--border)", transition: "border-color 0.2s", cursor: "default" }}
+                        style={{ padding: "0.875rem 1.25rem", borderBottom: "1px solid var(--border)", transition: "border-color 0.2s" }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.4rem" }}>
                           <div style={{ fontSize: "0.875rem", fontWeight: 600, lineHeight: 1.35, flex: 1, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
@@ -328,6 +335,11 @@ export default function LogPage() {
                             {entry.status === "signed" ? "✓ Signed" : "⏳ Pending"}
                           </span>
                         </div>
+                        {entry.status === "signed" && entry.signedBy && (
+                          <div style={{ fontSize: "0.72rem", color: "var(--pass)", marginBottom: "0.35rem" }}>
+                            Signed by {entry.signedBy}{entry.signedAt ? ` · ${formatDate(entry.signedAt.split("T")[0])}` : ""}
+                          </div>
+                        )}
                         <div style={{ display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap" }}>
                           <span style={{ fontSize: "0.75rem", color: "var(--text-mute)" }}>{formatDate(entry.date)}</span>
                           <span style={{
@@ -335,16 +347,28 @@ export default function LogPage() {
                             background: "rgba(0,200,255,0.1)", color: "var(--ink)", border: "1px solid rgba(0,200,255,0.2)",
                           }}>{entry.category}</span>
                           <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-dim)", marginLeft: "auto" }}>{entry.hours}h</span>
+                          <button
+                            className="entry-del"
+                            onClick={() => deleteEntry(entry.id)}
+                            aria-label={`Delete entry: ${entry.task}`}
+                          >
+                            Delete
+                          </button>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
 
-                <div style={{ padding: "1rem 1.25rem", borderTop: entries.length > 0 ? "1px solid var(--border)" : undefined }}>
+                <div style={{ padding: "1rem 1.25rem", borderTop: entries.length > 0 ? "1px solid var(--border)" : undefined, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
                   <Link href="/dashboard" style={{ color: "var(--ink)", textDecoration: "none", fontSize: "0.85rem", fontWeight: 600 }}>
                     View All in Dashboard →
                   </Link>
+                  {entries.length > 0 && pendingCount > 0 && (
+                    <Link href="/supervisor" style={{ color: "var(--text-dim)", textDecoration: "none", fontSize: "0.85rem", fontWeight: 600 }}>
+                      Supervisor sign-off →
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
