@@ -28,7 +28,8 @@ export default function LogPage() {
     hours: 4,
     notes: "",
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     setEntries(loadEntries());
@@ -41,27 +42,61 @@ export default function LogPage() {
     saveEntries(updated);
   }
 
+  function resetForm() {
+    setForm({ date: todayISO(), task: "", category: CATEGORIES[0], site: "", hours: 4, notes: "" });
+    setEditingId(null);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.task.trim() || !form.site.trim()) return;
-    const newEntry: LogEntry = {
-      id: newId(),
-      date: form.date,
-      task: form.task.trim(),
-      category: form.category,
-      site: form.site.trim(),
-      hours: form.hours,
-      notes: form.notes.trim(),
-      status: "pending",
-      createdAt: new Date().toISOString(),
-    };
-    persist([newEntry, ...entries]);
-    setForm({ date: todayISO(), task: "", category: CATEGORIES[0], site: "", hours: 4, notes: "" });
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3000);
+
+    if (editingId) {
+      // Editing changes the recorded work, so any existing sign-off is
+      // withdrawn and the entry returns to pending for re-approval.
+      persist(entries.map((en) => en.id === editingId ? {
+        ...en,
+        date: form.date,
+        task: form.task.trim(),
+        category: form.category,
+        site: form.site.trim(),
+        hours: form.hours,
+        notes: form.notes.trim(),
+        status: "pending",
+        signedBy: undefined,
+        signedAt: undefined,
+        signNote: undefined,
+      } : en));
+    } else {
+      const newEntry: LogEntry = {
+        id: newId(),
+        date: form.date,
+        task: form.task.trim(),
+        category: form.category,
+        site: form.site.trim(),
+        hours: form.hours,
+        notes: form.notes.trim(),
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+      persist([newEntry, ...entries]);
+    }
+
+    const msg = editingId ? "Entry updated." : "Entry logged — awaiting supervisor sign-off.";
+    resetForm();
+    setSubmitted(msg);
+    setTimeout(() => setSubmitted(null), 3000);
+  }
+
+  function startEdit(entry: LogEntry) {
+    setEditingId(entry.id);
+    setSubmitted(null);
+    setForm({ date: entry.date, task: entry.task, category: entry.category, site: entry.site, hours: entry.hours, notes: entry.notes });
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function deleteEntry(id: string) {
+    if (editingId === id) resetForm();
     persist(entries.filter((e) => e.id !== id));
   }
 
@@ -148,23 +183,26 @@ export default function LogPage() {
                 box-shadow: 0 0 0 3px rgba(0,200,255,0.08);
               }
               .entry-card:hover { border-color: rgba(0,200,255,0.25) !important; }
-              .entry-del { opacity: 0; transition: opacity 0.15s; background:none; border:none; cursor:pointer; color:var(--text-mute); font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:6px; }
-              .entry-card:hover .entry-del { opacity: 1; }
+              .entry-act { opacity: 0; transition: opacity 0.15s, color 0.15s; background:none; border:none; cursor:pointer; color:var(--text-mute); font-size:0.75rem; font-weight:600; padding:2px 6px; border-radius:6px; }
+              .entry-card:hover .entry-act { opacity: 1; }
+              .entry-act:hover { color: var(--ink); }
               .entry-del:hover { color: var(--warn); }
-              @media (hover: none) { .entry-del { opacity: 1; } }
+              @media (hover: none) { .entry-act { opacity: 1; } }
             `}</style>
 
             {/* LEFT: FORM */}
             <div>
               <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", overflow: "hidden" }}>
-                <div style={{ padding: "1.25rem 1.5rem", borderBottom: "1px solid var(--border)", background: "rgba(0,200,255,0.05)" }}>
-                  <div style={{ fontWeight: 800, fontSize: "1rem" }}>New Log Entry</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "2px" }}>Fill in the details for your work session</div>
+                <div style={{ padding: "1.25rem 1.5rem", borderBottom: "1px solid var(--border)", background: editingId ? "rgba(245,158,11,0.06)" : "rgba(0,200,255,0.05)" }}>
+                  <div style={{ fontWeight: 800, fontSize: "1rem" }}>{editingId ? "Edit Log Entry" : "New Log Entry"}</div>
+                  <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "2px" }}>
+                    {editingId ? "Editing withdraws any sign-off — the entry returns to pending." : "Fill in the details for your work session"}
+                  </div>
                 </div>
 
                 {submitted && (
                   <div role="status" style={{ margin: "1rem 1.5rem 0", padding: "0.875rem 1.25rem", background: "rgba(52,211,153,0.1)", border: "1px solid rgba(52,211,153,0.3)", borderRadius: "var(--radius-sm)", color: "var(--pass)", fontWeight: 700, fontSize: "0.875rem" }}>
-                    Entry logged — awaiting supervisor sign-off.
+                    {submitted}
                   </div>
                 )}
 
@@ -256,13 +294,16 @@ export default function LogPage() {
                     />
                   </div>
 
-                  <button
-                    type="submit"
-                    className="btn-primary"
-                    style={{ alignSelf: "flex-start", marginTop: "0.25rem" }}
-                  >
-                    Log Hours →
-                  </button>
+                  <div style={{ display: "flex", gap: "0.6rem", marginTop: "0.25rem", flexWrap: "wrap" }}>
+                    <button type="submit" className="btn-primary" style={{ alignSelf: "flex-start" }}>
+                      {editingId ? "Save Changes" : "Log Hours →"}
+                    </button>
+                    {editingId && (
+                      <button type="button" className="btn-ghost" onClick={resetForm} style={{ alignSelf: "flex-start" }}>
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </form>
               </div>
 
@@ -348,7 +389,14 @@ export default function LogPage() {
                           }}>{entry.category}</span>
                           <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-dim)", marginLeft: "auto" }}>{entry.hours}h</span>
                           <button
-                            className="entry-del"
+                            className="entry-act"
+                            onClick={() => startEdit(entry)}
+                            aria-label={`Edit entry: ${entry.task}`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="entry-act entry-del"
                             onClick={() => deleteEntry(entry.id)}
                             aria-label={`Delete entry: ${entry.task}`}
                           >

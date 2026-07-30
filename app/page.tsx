@@ -26,7 +26,7 @@ const FEATURES = [
   { icon: "signoff", tint: "rgba(52,211,153,0.12)", ink: "var(--pass)", title: "Sign-off Requests", desc: "New entries are marked pending. A supervisor reviews them and signs off — their name, the date, and any note are recorded against the entry." },
   { icon: "totals", tint: "rgba(0,200,255,0.1)", ink: "var(--ink)", title: "Live Totals", desc: "The dashboard shows exactly how many hours you have logged and how many are signed, against a target you can adjust." },
   { icon: "private", tint: "rgba(245,158,11,0.12)", ink: "var(--warn)", title: "Local & Private", desc: "Your logbook is stored only in your own browser. There is no account and no server — nothing leaves your device unless you export it." },
-  { icon: "export", tint: "rgba(52,211,153,0.1)", ink: "var(--pass)", title: "CSV Export", desc: "Download your complete logbook as a spreadsheet-ready CSV any time — for your own backup or to hand to your training provider." },
+  { icon: "export", tint: "rgba(52,211,153,0.1)", ink: "var(--pass)", title: "Export & Print", desc: "Download a spreadsheet-ready CSV, or open a print-ready logbook — your details, every entry, and a signature declaration — to save as PDF for your training provider." },
 ];
 
 // Illustrative preview of the interface only — not a record of anyone's real work.
@@ -153,7 +153,7 @@ export default function ApprenticeLogPage() {
               { num: "01", title: "Log your hours", desc: "Record each session — date, hours, task, competency, and site. It saves to your browser instantly and updates your totals." },
               { num: "02", title: "Request a sign-off", desc: "Every new entry is marked pending, ready for the supervisor who oversaw the work to review it." },
               { num: "03", title: "Supervisor signs off", desc: "On the same device, your supervisor opens the review page, checks the entry, enters their own name, and signs it. Their name and the date are stamped onto the record." },
-              { num: "04", title: "Track and export", desc: "Your dashboard shows live totals against your target and per-competency progress. Export the whole logbook to CSV whenever you need a copy." },
+              { num: "04", title: "Track and export", desc: "Your dashboard shows live totals against your target and per-competency progress. Export to CSV, or generate a print-ready logbook with a declaration page to submit." },
             ].map((step, i) => (
               <div key={i} className="step-card reveal" ref={addReveal} style={{ transitionDelay: `${i * 0.08}s` }}>
                 <div className="step-num">{step.num}</div>
