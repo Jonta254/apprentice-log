@@ -108,7 +108,8 @@ export default function DashboardPage() {
               title={entries.length === 0 ? "Log some hours first" : "Download your full logbook as CSV"}
               style={{ ...inputBase, padding:"10px 20px", fontSize:"0.875rem", fontWeight:700, cursor: entries.length === 0 ? "not-allowed" : "pointer", color:"var(--ink)", display:"flex", alignItems:"center", gap:8, opacity: entries.length === 0 ? 0.5 : 1 }}
             >
-              ⬇ Export CSV
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 2 }}><path d="M12 3.5v10.5" /><path d="M8 10.5l4 3.8 4-3.8" /><path d="M5 20.5h14" /></svg>
+              Export CSV
             </button>
           </div>
         </div>
@@ -264,7 +265,7 @@ export default function DashboardPage() {
                             background: e.status === "signed" ? "rgba(52,211,153,0.12)" : "rgba(245,158,11,0.12)",
                             color: e.status === "signed" ? "var(--pass)" : "var(--warn)",
                           }}>
-                            {e.status === "signed" ? "✓ Signed" : "⏳ Pending"}
+                            {e.status === "signed" ? "✓ Signed" : "● Pending"}
                           </span>
                         </td>
                       </tr>

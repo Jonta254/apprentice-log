@@ -2,13 +2,31 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+// Handcrafted line icons — kept trade-plain, no emoji, no filled shapes.
+const ICONS: Record<string, React.ReactNode> = {
+  log: <><rect x="4" y="3.5" width="16" height="17" rx="2.3" /><path d="M9 3.5V6h6V3.5" /><circle cx="12" cy="13" r="3.3" /><path d="M12 11.4V13l1.3.9" /></>,
+  competency: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.2" /><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6" /></>,
+  signoff: <><path d="M6 3.5h7l5 5v12H6z" /><path d="M13 3.5V8.5h5" /><path d="M8.6 14.2l2 2 3.8-4" /></>,
+  totals: <><path d="M3.5 20.5h17" /><path d="M6 20.5V13" /><path d="M12 20.5V6.5" /><path d="M18 20.5V10" /></>,
+  private: <><path d="M12 3.2l7 2.8v5c0 4.4-3 7.5-7 8.8-4-1.3-7-4.4-7-8.8V6z" /><path d="M9 12l2 2 4-4" /></>,
+  export: <><path d="M12 3.5v10.5" /><path d="M8 10.5l4 3.8 4-3.8" /><path d="M5 20.5h14" /></>,
+};
+
+function Icon({ name, size = 22 }: { name: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
 const FEATURES = [
-  { icon: "📋", color: "rgba(0,200,255,0.12)", title: "Hours Logging", desc: "Record each work session by date, task, competency, site, and hours. Your running total updates the moment you save." },
-  { icon: "🧭", color: "rgba(0,200,255,0.08)", title: "Competency Tracking", desc: "Every entry maps to a trade competency, with a progress bar toward the hours you set for each area." },
-  { icon: "✅", color: "rgba(52,211,153,0.12)", title: "Sign-off Requests", desc: "New entries are marked pending. A supervisor reviews them and signs off — their name, the date, and any note are recorded against the entry." },
-  { icon: "📊", color: "rgba(168,85,247,0.12)", title: "Live Totals", desc: "The dashboard shows exactly how many hours you have logged and how many are signed, against a target you can adjust." },
-  { icon: "🔒", color: "rgba(240,165,0,0.12)", title: "Local & Private", desc: "Your logbook is stored only in your own browser. There is no account and no server — nothing leaves your device unless you export it." },
-  { icon: "⬇️", color: "rgba(52,211,153,0.08)", title: "CSV Export", desc: "Download your complete logbook as a spreadsheet-ready CSV any time — for your own backup or to hand to your training provider." },
+  { icon: "log", tint: "rgba(0,200,255,0.12)", ink: "var(--ink)", title: "Hours Logging", desc: "Record each work session by date, task, competency, site, and hours. Your running total updates the moment you save." },
+  { icon: "competency", tint: "rgba(0,200,255,0.08)", ink: "var(--ink)", title: "Competency Tracking", desc: "Every entry maps to a trade competency, with a progress bar toward the hours you set for each area." },
+  { icon: "signoff", tint: "rgba(52,211,153,0.12)", ink: "var(--pass)", title: "Sign-off Requests", desc: "New entries are marked pending. A supervisor reviews them and signs off — their name, the date, and any note are recorded against the entry." },
+  { icon: "totals", tint: "rgba(0,200,255,0.1)", ink: "var(--ink)", title: "Live Totals", desc: "The dashboard shows exactly how many hours you have logged and how many are signed, against a target you can adjust." },
+  { icon: "private", tint: "rgba(245,158,11,0.12)", ink: "var(--warn)", title: "Local & Private", desc: "Your logbook is stored only in your own browser. There is no account and no server — nothing leaves your device unless you export it." },
+  { icon: "export", tint: "rgba(52,211,153,0.1)", ink: "var(--pass)", title: "CSV Export", desc: "Download your complete logbook as a spreadsheet-ready CSV any time — for your own backup or to hand to your training provider." },
 ];
 
 // Illustrative preview of the interface only — not a record of anyone's real work.
@@ -39,7 +57,10 @@ export default function ApprenticeLogPage() {
   return (
     <>
       <a href="/log" className="float-cta" aria-label="Start logging hours">
-        📋 Log Hours
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h11" />
+        </svg>
+        Log Hours
       </a>
       <nav className="nav">
         <Link href="/" className="nav-logo">
@@ -73,7 +94,10 @@ export default function ApprenticeLogPage() {
       {/* HERO */}
       <section className="hero">
         <div className="hero-glow" />
-        <div className="hero-badge">⚡ Built for trade apprentices</div>
+        <div className="hero-badge">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z" /></svg>
+          Built for trade apprentices
+        </div>
         <h1 className="hero-title">
           The logbook trade<br />apprentices <span className="accent">deserve.</span>
         </h1>
@@ -110,7 +134,7 @@ export default function ApprenticeLogPage() {
         <div className="feature-grid">
           {FEATURES.map((f, i) => (
             <div key={i} className="feature-card reveal" ref={addReveal} style={{ transitionDelay: `${i * 0.07}s` }}>
-              <div className="feature-icon" style={{ background: f.color }}>{f.icon}</div>
+              <div className="feature-icon" style={{ background: f.tint, color: f.ink }}><Icon name={f.icon} /></div>
               <div className="feature-title">{f.title}</div>
               <div className="feature-desc">{f.desc}</div>
             </div>
@@ -167,7 +191,7 @@ export default function ApprenticeLogPage() {
                 <span className="logbook-hours">{log.hours}h</span>
                 <span style={{ fontSize: "0.85rem", color: "var(--text-dim)" }}>{log.date}</span>
                 <span className={`logbook-status ${log.status === "signed" ? "status-signed" : "status-pending"}`}>
-                  {log.status === "signed" ? "✓ Signed" : "⏳ Pending"}
+                  {log.status === "signed" ? "✓ Signed" : "● Pending"}
                 </span>
               </div>
             ))}

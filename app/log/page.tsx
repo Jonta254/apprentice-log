@@ -332,7 +332,7 @@ export default function LogPage() {
                             background: entry.status === "signed" ? "rgba(52,211,153,0.15)" : "rgba(245,158,11,0.15)",
                             color: entry.status === "signed" ? "var(--pass)" : "var(--warn)",
                           }}>
-                            {entry.status === "signed" ? "✓ Signed" : "⏳ Pending"}
+                            {entry.status === "signed" ? "✓ Signed" : "● Pending"}
                           </span>
                         </div>
                         {entry.status === "signed" && entry.signedBy && (
