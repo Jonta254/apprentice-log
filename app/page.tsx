@@ -93,24 +93,75 @@ export default function ApprenticeLogPage() {
 
       {/* HERO */}
       <section className="hero">
-        <div className="hero-glow" />
-        <div className="hero-badge">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z" /></svg>
-          Built for trade apprentices
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <div className="tech-eyebrow"><span className="sq" />Field logbook · Local-first</div>
+            <h1 className="hero-title">
+              Every hour on the tools,<br /><span className="accent">on the record.</span>
+            </h1>
+            <p className="hero-sub">
+              Log your hours, get competency sign-offs, and export a submission-ready record — a free, browser-based replacement for paper books that go missing and spreadsheets nobody keeps.
+            </p>
+            <div className="hero-actions">
+              <Link href="/log" className="btn-primary">Start Logging Hours →</Link>
+              <Link href="/dashboard" className="btn-ghost">View Dashboard</Link>
+            </div>
+            <div className="spec-strip">
+              <span>No account</span>
+              <span>Stored on your device</span>
+              <span>CSV + PDF export</span>
+            </div>
+          </div>
+
+          {/* Annotated preview — an illustrative product shot, not real data */}
+          <div className="corner-frame">
+            <div className="hero-panel" role="img" aria-label="Preview of the ApprenticeLog week view showing logged hours, a progress ring, and entry sign-off status.">
+              <div className="hero-panel-chrome">
+                <span className="dot" style={{ background: "#ff5f57" }} />
+                <span className="dot" style={{ background: "#febc2e" }} />
+                <span className="dot" style={{ background: "#28c840" }} />
+                <span className="mono">apprenticelog · week 27 · sample</span>
+              </div>
+              <div className="hero-panel-body">
+                <div className="hp-top">
+                  <div>
+                    <div className="hp-label">Total logged</div>
+                    <div className="hp-hours">642<span>h</span></div>
+                    <div className="hp-sub">of 800h target</div>
+                  </div>
+                  <div className="hp-ring">
+                    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">
+                      <circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
+                      <circle cx="48" cy="48" r="42" fill="none" stroke="url(#hpring)" strokeWidth="6" strokeLinecap="round" strokeDasharray="263.9" strokeDashoffset="52.8" transform="rotate(-90 48 48)" />
+                      <defs>
+                        <linearGradient id="hpring" x1="0" y1="0" x2="96" y2="96">
+                          <stop offset="0%" stopColor="#00C8FF" /><stop offset="100%" stopColor="#34D399" />
+                        </linearGradient>
+                      </defs>
+                    </svg>
+                    <div className="hp-ring-val"><b>80%</b><small>to target</small></div>
+                  </div>
+                </div>
+                {[
+                  { task: "Switchboard wiring — main board", tag: "SWBD", h: "4.0h", ok: true },
+                  { task: "Conduit run — Level 3 fit-out", tag: "CABLE", h: "6.5h", ok: true },
+                  { task: "3-phase motor circuit install", tag: "MOTOR", h: "5.0h", ok: false },
+                ].map((r, i) => (
+                  <div className="hp-row" key={i}>
+                    <span className={`hp-badge ${r.ok ? "ok" : "wait"}`}>{r.ok ? "✓" : "●"}</span>
+                    <span className="task">{r.task}</span>
+                    <span className="hp-tag">{r.tag}</span>
+                    <span className="hp-h">{r.h}</span>
+                  </div>
+                ))}
+                <div className="hp-foot">
+                  <span><b>Signed 2</b> · Pending 1</span>
+                  <span>CSV / PDF</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <h1 className="hero-title">
-          The logbook trade<br />apprentices <span className="accent">deserve.</span>
-        </h1>
-        <p className="hero-sub">
-          Log your hours, track competency sign-offs, and export your record — a free, browser-based replacement for paper books that go missing and spreadsheets nobody submits.
-        </p>
-        <div className="hero-actions">
-          <Link href="/log" className="btn-primary">Start Logging Hours →</Link>
-          <Link href="/dashboard" className="btn-ghost">View Dashboard</Link>
-        </div>
-        <p style={{ marginTop: "1.5rem", fontSize: "0.82rem", color: "var(--text-mute)" }}>
-          No sign-up. Your logbook stays in your browser.
-        </p>
       </section>
 
       {/* PROBLEM STATEMENT */}
@@ -133,8 +184,11 @@ export default function ApprenticeLogPage() {
         <p className="section-sub reveal" ref={addReveal}>No PDF to fill in by hand. No spreadsheet to maintain. Everything below works right now, in your browser.</p>
         <div className="feature-grid">
           {FEATURES.map((f, i) => (
-            <div key={i} className="feature-card reveal" ref={addReveal} style={{ transitionDelay: `${i * 0.07}s` }}>
-              <div className="feature-icon" style={{ background: f.tint, color: f.ink }}><Icon name={f.icon} /></div>
+            <div key={i} className="feature-card reveal" ref={addReveal} style={{ transitionDelay: `${i * 0.06}s` }}>
+              <div className="feature-head">
+                <div className="feature-icon" style={{ color: f.ink }}><Icon name={f.icon} /></div>
+                <span className="feature-idx">{String(i + 1).padStart(2, "0")} / {String(FEATURES.length).padStart(2, "0")}</span>
+              </div>
               <div className="feature-title">{f.title}</div>
               <div className="feature-desc">{f.desc}</div>
             </div>
