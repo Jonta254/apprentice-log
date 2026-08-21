@@ -1,0 +1,4 @@
+import { createSupabaseServerClient } from "../../../lib/supabase/server";
+import { hasSupabaseConfiguration } from "../../../lib/server/env";
+import { privateJson } from "../../../lib/server/request-security";
+export async function GET(){if(!hasSupabaseConfiguration())return privateJson({error:"Server persistence is not configured."},{status:503});const supabase=await createSupabaseServerClient();const{data:claims}=await supabase.auth.getClaims();if(!claims?.claims?.sub)return privateJson({error:"Authentication required."},{status:401});const{data,error}=await supabase.from("apprenticeships").select("id, organization_id, trade, qualification, status, organizations(name)").eq("apprentice_user_id",claims.claims.sub).in("status",["planned","active","paused"]).limit(100);if(error)return privateJson({error:"Targets are temporarily unavailable."},{status:503});return privateJson({targets:data??[]})}
