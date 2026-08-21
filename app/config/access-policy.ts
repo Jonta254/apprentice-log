@@ -67,7 +67,7 @@ export function isFeatureAvailable(feature: ProductFeature): boolean {
 }
 
 export const OPEN_PREVIEW_NOTICE =
-  "Open preview ? No payment required ? Access rules may change in a future release.";
+  "Open preview - no payment required. Access rules may change in a future release.";
 
 // Future paid or restricted modes must resolve authorization on the server.
 // Query parameters, localStorage values, and other client-editable state are

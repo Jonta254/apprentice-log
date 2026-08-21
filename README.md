@@ -1,4 +1,4 @@
-﻿# Apprentice Log
+# Apprentice Log
 
 Apprentice Log is an open-preview, device-local apprenticeship record workspace. Apprentices can maintain a profile, record and edit work, track competency hours, collect local supervisor acknowledgements, export CSV, and prepare a print/PDF-ready report.
 
@@ -23,7 +23,7 @@ Run the complete available verification suite:
 npm run verify
 ```
 
-Individual commands are `npm run lint`, `npm run typecheck`, and `npm run build`. No automated test suite existed at audit commit `1d4d1c9`; tests are added in later implementation stages rather than represented by a no-op script.
+Individual commands are `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build`. The current suite covers access policy, storage migration and recovery, approval transitions, and progress calculations.
 
 ## Dependency decision
 
@@ -38,9 +38,13 @@ A repository-local flat ESLint configuration prevents accidental inheritance fro
 ## Current routes
 
 - `/` - public product presentation
-- `/log` - work-entry creation and editing
-- `/dashboard` - profile, totals, exports, and print report
-- `/supervisor` - device-local supervisor review preview
+- `/dashboard` - progress overview
+- `/entries`, `/entries/new`, `/entries/[id]` - list, create, edit and history
+- `/competencies` - configurable framework evidence coverage
+- `/reviews` - clearly labelled device-local supervisor review preview
+- `/reports` - CSV, backup and printable reporting
+- `/profile` and `/settings` - report identity, target and data controls
+- `/log` and `/supervisor` - preserved redirects to the current flows
 
 ## Architecture and roadmap
 

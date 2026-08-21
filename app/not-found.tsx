@@ -1,0 +1,1 @@
+import Link from "next/link"; import { Brand } from "./components/brand"; export default function NotFound(){return <main className="route-state"><Brand/><h1>Page not found</h1><p>The page may have moved, but records stored in this browser have not been changed.</p><Link className="button primary" href="/dashboard">Return to overview</Link></main>}
