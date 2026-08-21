@@ -1,0 +1,1 @@
+import Link from "next/link"; export default function Page(){return <main className="route-state"><h1>Authentication link unavailable</h1><p>The link may be invalid or expired. Request a new link without sharing the old one.</p><Link className="button primary" href="/auth/recovery">Request a new link</Link></main>}

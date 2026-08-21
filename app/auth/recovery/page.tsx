@@ -1,0 +1,1 @@
+import { hasSupabaseConfiguration } from "../../lib/server/env"; import { AuthForm } from "../auth-form"; export default function Page(){return <main className="route-state">{hasSupabaseConfiguration()?<AuthForm mode="recovery"/>:<><h1>Recovery is not configured</h1><p>Provider credentials are required before account recovery can operate.</p></>}</main>}

@@ -1,0 +1,1 @@
+import { hasSupabaseConfiguration } from "../../lib/server/env"; import { AuthForm } from "../auth-form"; export default function Page(){return <main className="route-state">{hasSupabaseConfiguration()?<AuthForm mode="sign-up"/>:<><h1>Server accounts are not configured</h1><p>Provider credentials are required before signup can operate.</p></>}</main>}

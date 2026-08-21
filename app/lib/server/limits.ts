@@ -1,0 +1,1 @@
+export const LIMITS={auth:{attempts:10,windowSeconds:600},recovery:{attempts:5,windowSeconds:3600},upload:{attempts:30,windowSeconds:3600,maxBytes:10*1024*1024},migration:{attempts:3,windowSeconds:3600},export:{attempts:10,windowSeconds:3600,maxEntries:10000},report:{attempts:10,windowSeconds:3600,maxDays:366},list:{maxPageSize:100,defaultPageSize:25}} as const;
