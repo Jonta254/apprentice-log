@@ -52,3 +52,8 @@ The current application uses the Next.js App Router and browser `localStorage`; 
 
 Do not add a license until the repository owner selects one.
 
+## Optional server-backed foundation
+
+The verified local open preview remains the default. An additive Supabase/PostgreSQL security boundary is available for provider-backed environments; it fails closed when credentials are absent. Copy `.env.example` to an untracked `.env.local` and follow [provider setup](docs/PROVIDER_SETUP.md). Never expose the service-role key to the browser.
+
+Security architecture, threat model, RLS migrations, backup/restore procedures, abuse limits, operations, deployment and honest launch gates are under `docs/` and `supabase/`. Remote authentication, RLS, private Storage, restoration and load gates remain blocked until an authorized non-production provider is configured.

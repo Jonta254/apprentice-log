@@ -3,7 +3,7 @@ drop policy if exists evidence_objects_insert on storage.objects;
 create function public.evidence_upload_path_allowed(object_name text) returns boolean language plpgsql stable security definer set search_path='' as $$
 declare parts text[]; org uuid; apprenticeship uuid; entry uuid;
 begin
- parts:=storage.foldername(object_name); if array_length(parts,1)<>4 or parts[1]!~'^[0-9a-f-]{36}$' or parts[2]!~'^[0-9a-f-]{36}$' or parts[3]!~'^[0-9a-f-]{36}$' then return false; end if;
+ parts:=storage.foldername(object_name); if array_length(parts,1)<>3 or parts[1]!~'^[0-9a-f-]{36}$' or parts[2]!~'^[0-9a-f-]{36}$' or parts[3]!~'^[0-9a-f-]{36}$' then return false; end if;
  org:=parts[1]::uuid; apprenticeship:=parts[2]::uuid; entry:=parts[3]::uuid;
  return exists(select 1 from public.work_entries e where e.id=entry and e.organization_id=org and e.apprenticeship_id=apprenticeship and e.author_user_id=(select auth.uid()) and e.status in('draft','returned') and public.owns_apprenticeship(apprenticeship));
 exception when others then return false;
