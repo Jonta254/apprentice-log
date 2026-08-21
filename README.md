@@ -1,0 +1,50 @@
+﻿# Apprentice Log
+
+Apprentice Log is an open-preview, device-local apprenticeship record workspace. Apprentices can maintain a profile, record and edit work, track competency hours, collect local supervisor acknowledgements, export CSV, and prepare a print/PDF-ready report.
+
+> Current limitation: records are stored in this browser. There is no account, remote synchronization, authenticated supervisor identity, cloud evidence storage, or payment implementation. Export regular backups as the data controls are expanded.
+
+## Development baseline
+
+- Node.js 20.9 or newer
+- npm 11.13.0 (the repository uses npm only)
+- Next.js 16.3.2
+- React 19.2.4
+
+Install exactly from the lockfile:
+
+```bash
+npm ci
+```
+
+Run the complete available verification suite:
+
+```bash
+npm run verify
+```
+
+Individual commands are `npm run lint`, `npm run typecheck`, and `npm run build`. No automated test suite existed at audit commit `1d4d1c9`; tests are added in later implementation stages rather than represented by a no-op script.
+
+## Dependency decision
+
+The original manifest used Next.js and `eslint-config-next` 16.2.9 without a lockfile. The first audit install was blocked through this transitive chain:
+
+`eslint-config-next` -> `eslint-plugin-react-hooks` -> `@babel/core` -> `@babel/helper-compilation-targets` -> `browserslist` -> `electron-to-chromium@^1.5.402`.
+
+The registry later published a compatible `electron-to-chromium`, so no override or downgrade was needed. Next.js and its matched ESLint config were then patched together to 16.3.2 because npm reported high-severity advisories affecting 16.2.9 and its bundled PostCSS/Sharp versions. The resulting npm lockfile installs cleanly and reports no known vulnerabilities.
+
+A repository-local flat ESLint configuration prevents accidental inheritance from the parent workspace. Next.js-generated TypeScript settings are committed because they are mandatory for the installed framework version. ESLint 10 was evaluated but is incompatible with the React plugin bundled by this Next.js release, so the verified ESLint 9.39.5 toolchain is pinned until the upstream config supports ESLint 10.
+
+## Current routes
+
+- `/` - public product presentation
+- `/log` - work-entry creation and editing
+- `/dashboard` - profile, totals, exports, and print report
+- `/supervisor` - device-local supervisor review preview
+
+## Architecture and roadmap
+
+The current application uses the Next.js App Router and browser `localStorage`; it has no server API or provider credentials. The authoritative audit, risks, proposed production schema, and staged roadmap are documented in [`docs/PRODUCTION_ROADMAP.md`](docs/PRODUCTION_ROADMAP.md).
+
+Do not add a license until the repository owner selects one.
+

@@ -18,9 +18,13 @@ export default function SupervisorPage() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
   useEffect(() => {
-    setEntries(loadEntries());
-    setName(loadSupervisorName());
-    setLoaded(true);
+    const timer = window.setTimeout(() => {
+      setEntries(loadEntries());
+      setName(loadSupervisorName());
+      setLoaded(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   function persist(updated: LogEntry[]) {

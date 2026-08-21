@@ -26,7 +26,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
+  turbopack: {
+    root: process.cwd(),
+  },
   poweredByHeader: false,
 };
-
 export default nextConfig;

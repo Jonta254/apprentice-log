@@ -32,9 +32,13 @@ export default function LogPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
-    setEntries(loadEntries());
-    setTarget(loadTarget());
-    setLoaded(true);
+    const timer = window.setTimeout(() => {
+      setEntries(loadEntries());
+      setTarget(loadTarget());
+      setLoaded(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   function persist(updated: LogEntry[]) {

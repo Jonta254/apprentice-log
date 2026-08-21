@@ -36,14 +36,18 @@ export default function DashboardPage() {
   const [profileDraft, setProfileDraft] = useState<Profile>(EMPTY_PROFILE);
 
   useEffect(() => {
-    setEntries(loadEntries());
-    const t = loadTarget();
-    setTarget(t);
-    setTargetDraft(String(t));
-    const p = loadProfile();
-    setProfile(p);
-    setProfileDraft(p);
-    setLoaded(true);
+    const timer = window.setTimeout(() => {
+      setEntries(loadEntries());
+      const t = loadTarget();
+      setTarget(t);
+      setTargetDraft(String(t));
+      const p = loadProfile();
+      setProfile(p);
+      setProfileDraft(p);
+      setLoaded(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   const profileFilled = Object.values(profile).some((v) => v.trim() !== "");
