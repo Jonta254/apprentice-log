@@ -1,20 +1,28 @@
-"use client";
+﻿"use client";
 
-// Shared logbook data model + localStorage helpers.
-// Everything lives in the visitor's own browser — nothing is sent anywhere.
+import {
+  ELECTRICAL_FRAMEWORK,
+  EMPTY_PROFILE as EMPTY_APP_PROFILE,
+  createId,
+  entryReference,
+  type ApprenticeProfile,
+  type WorkEntry,
+} from "./data-model";
+import { loadData, saveData, type DataIssue } from "./data-store";
+import { approveEntry, editEntry } from "./entry-transitions";
 
 export type LogEntry = {
   id: string;
-  date: string;          // ISO yyyy-mm-dd (the day the work was done)
+  date: string;
   task: string;
   category: string;
   site: string;
   hours: number;
   notes: string;
   status: "pending" | "signed";
-  signedBy?: string;     // real name entered by the supervisor who signed off
-  signedAt?: string;     // ISO timestamp of the sign-off
-  signNote?: string;     // optional note from the supervisor
+  signedBy?: string;
+  signedAt?: string;
+  signNote?: string;
   createdAt: string;
 };
 
@@ -22,9 +30,9 @@ export type Profile = {
   name: string;
   trade: string;
   employer: string;
-  provider: string;       // training provider / RTO / TAFE / college
-  qualification: string;  // e.g. qualification code + title
-  startDate: string;      // ISO yyyy-mm-dd — apprenticeship commencement
+  provider: string;
+  qualification: string;
+  startDate: string;
 };
 
 export const STORAGE_KEY = "al_logs";
@@ -36,36 +44,14 @@ export const EMPTY_PROFILE: Profile = {
   name: "", trade: "", employer: "", provider: "", qualification: "", startDate: "",
 };
 
-export const CATEGORIES = [
-  "Electrical Installation",
-  "Switchboard & Distribution",
-  "Cable Management",
-  "Testing & Commissioning",
-  "Fault Finding",
-  "Motor Circuits",
-  "Lighting Systems",
-  "Safety & Compliance",
-] as const;
+export const CATEGORIES = ELECTRICAL_FRAMEWORK.competencies.map((item) => item.title);
 
-// Indicative hours-per-competency for the progress bars. These are the app's
-// own default targets, adjustable — not a claim about any specific authority's
-// requirements. Always confirm the real figures with your training provider.
-export const HOUR_REQUIREMENTS: Record<string, number> = {
-  "Electrical Installation": 200,
-  "Switchboard & Distribution": 150,
-  "Cable Management": 120,
-  "Testing & Commissioning": 100,
-  "Fault Finding": 80,
-  "Motor Circuits": 80,
-  "Lighting Systems": 40,
-  "Safety & Compliance": 30,
-};
+export const HOUR_REQUIREMENTS: Record<string, number> = Object.fromEntries(
+  ELECTRICAL_FRAMEWORK.competencies.map((item) => [item.title, item.guidanceHours ?? 0]),
+);
 
 export const DEFAULT_TARGET = 800;
 
-// Opt-in illustrative data. All entries are unsigned — no fabricated
-// supervisor. The user loads these deliberately to explore the tool, then can
-// sign them off themselves from the Supervisor page.
 export const EXAMPLE_ENTRIES: Omit<LogEntry, "id" | "createdAt">[] = [
   { date: "2026-07-07", task: "Cable installation — conduit run, Level 3", category: "Cable Management", site: "Commercial fit-out", hours: 6.5, notes: "", status: "pending" },
   { date: "2026-07-08", task: "Switchboard wiring — main distribution board", category: "Switchboard & Distribution", site: "Commercial fit-out", hours: 4, notes: "Worked alongside licensed electrician", status: "pending" },
@@ -73,78 +59,150 @@ export const EXAMPLE_ENTRIES: Omit<LogEntry, "id" | "createdAt">[] = [
   { date: "2026-07-10", task: "Motor circuit installation — 3 phase", category: "Motor Circuits", site: "Industrial site", hours: 5, notes: "First 3-phase install", status: "pending" },
 ];
 
+function emitDataStatus(issue?: DataIssue) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("apprentice-log:data-status", { detail: issue ?? null }));
+}
+
+function toLegacyEntry(entry: WorkEntry): LogEntry {
+  const approval = [...entry.reviews].reverse().find((review) => review.decision === "approved");
+  return {
+    id: entry.id,
+    date: entry.workDate,
+    task: entry.task,
+    category: entry.category,
+    site: entry.site,
+    hours: entry.durationMinutes / 60,
+    notes: entry.notes,
+    status: entry.status === "approved" ? "signed" : "pending",
+    signedBy: approval?.reviewerName,
+    signedAt: approval?.reviewedAt,
+    signNote: approval?.note,
+    createdAt: entry.createdAt,
+  };
+}
+
+function sameContent(entry: WorkEntry, legacy: LogEntry): boolean {
+  return entry.workDate === legacy.date && entry.task === legacy.task && entry.category === legacy.category &&
+    entry.site === legacy.site && entry.durationMinutes === legacy.hours * 60 && entry.notes === legacy.notes;
+}
+
+function fromLegacyEntry(legacy: LogEntry, existing?: WorkEntry): WorkEntry {
+  const now = new Date().toISOString();
+  const competency = ELECTRICAL_FRAMEWORK.competencies.find((item) => item.title === legacy.category);
+  const patch = {
+    workDate: legacy.date,
+    task: legacy.task,
+    category: legacy.category,
+    site: legacy.site,
+    durationMinutes: legacy.hours * 60,
+    notes: legacy.notes,
+    competencyIds: competency ? [competency.id] : [],
+  };
+  let entry: WorkEntry = existing
+    ? sameContent(existing, legacy) ? existing : editEntry(existing, patch, now)
+    : {
+        id: legacy.id,
+        reference: entryReference(legacy.id),
+        ...patch,
+        classification: "on-the-job",
+        responsibility: "",
+        methods: "",
+        safety: "",
+        learning: "",
+        challenge: "",
+        resolution: "",
+        improvement: "",
+        supportRequired: false,
+        evidence: [],
+        status: "submitted",
+        contentVersion: 1,
+        history: [{ id: createId("history"), action: "created", toStatus: "submitted", occurredAt: legacy.createdAt, contentVersion: 1 }],
+        reviews: [],
+        createdAt: legacy.createdAt,
+        updatedAt: legacy.createdAt,
+      };
+  if (legacy.status === "signed" && entry.status !== "approved") {
+    entry = approveEntry(entry, legacy.signedBy || "Local supervisor", legacy.signNote || "", legacy.signedAt || now);
+  }
+  return entry;
+}
+
 export function loadEntries(): LogEntry[] {
   if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as LogEntry[]) : [];
-  } catch {
-    return [];
+  const result = loadData(window.localStorage);
+  if (!result.data) {
+    emitDataStatus(result.issue);
+    return result.lastValid?.entries.map(toLegacyEntry) ?? [];
   }
+  return result.data.entries.map(toLegacyEntry);
 }
 
 export function saveEntries(entries: LogEntry[]): void {
   if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-  } catch {
-    /* storage full or unavailable — nothing else to do locally */
-  }
+  const result = loadData(window.localStorage);
+  if (!result.data) { emitDataStatus(result.issue); return; }
+  const byId = new Map(result.data.entries.map((entry) => [entry.id, entry]));
+  const saved = saveData(window.localStorage, {
+    ...result.data,
+    entries: entries.map((entry) => fromLegacyEntry(entry, byId.get(entry.id))),
+  });
+  emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 
 export function loadSupervisorName(): string {
   if (typeof window === "undefined") return "";
-  return localStorage.getItem(SUPERVISOR_KEY) || "";
+  return loadData(window.localStorage).data?.settings.supervisorPreviewName ?? "";
 }
 
 export function saveSupervisorName(name: string): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(SUPERVISOR_KEY, name);
+  const result = loadData(window.localStorage);
+  if (!result.data) { emitDataStatus(result.issue); return; }
+  const saved = saveData(window.localStorage, { ...result.data, settings: { ...result.data.settings, supervisorPreviewName: name } });
+  emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 
 export function loadProfile(): Profile {
   if (typeof window === "undefined") return { ...EMPTY_PROFILE };
-  try {
-    const raw = localStorage.getItem(PROFILE_KEY);
-    if (!raw) return { ...EMPTY_PROFILE };
-    return { ...EMPTY_PROFILE, ...(JSON.parse(raw) as Partial<Profile>) };
-  } catch {
-    return { ...EMPTY_PROFILE };
-  }
+  const profile = loadData(window.localStorage).data?.profile ?? EMPTY_APP_PROFILE;
+  return { name: profile.name, trade: profile.trade, employer: profile.employer, provider: profile.provider, qualification: profile.qualification, startDate: profile.startDate };
 }
 
-export function saveProfile(p: Profile): void {
+export function saveProfile(profile: Profile): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+  const result = loadData(window.localStorage);
+  if (!result.data) { emitDataStatus(result.issue); return; }
+  const nextProfile: ApprenticeProfile = { ...result.data.profile, ...profile };
+  const saved = saveData(window.localStorage, { ...result.data, profile: nextProfile });
+  emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 
 export function loadTarget(): number {
   if (typeof window === "undefined") return DEFAULT_TARGET;
-  const raw = localStorage.getItem(TARGET_KEY);
-  const n = raw ? parseFloat(raw) : NaN;
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_TARGET;
+  return loadData(window.localStorage).data?.settings.targetHours ?? DEFAULT_TARGET;
 }
 
 export function saveTarget(hours: number): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(TARGET_KEY, String(hours));
+  const result = loadData(window.localStorage);
+  if (!result.data) { emitDataStatus(result.issue); return; }
+  const saved = saveData(window.localStorage, { ...result.data, settings: { ...result.data.settings, targetHours: hours } });
+  emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 
 export function newId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return createId("entry");
 }
 
 export function seedExamples(): LogEntry[] {
   const now = Date.now();
-  return EXAMPLE_ENTRIES.map((e, i) => ({
-    ...e,
+  return EXAMPLE_ENTRIES.map((entry, index) => ({
+    ...entry,
     id: newId(),
-    createdAt: new Date(now - (EXAMPLE_ENTRIES.length - i) * 1000).toISOString(),
+    createdAt: new Date(now - (EXAMPLE_ENTRIES.length - index) * 1000).toISOString(),
   }));
 }
-
 export function formatDate(iso: string): string {
   if (!iso) return "";
   const [y, m, d] = iso.split("-");
@@ -168,7 +226,7 @@ export function toCsv(entries: LogEntry[]): string {
 
 // Builds a clean, print-ready logbook document (white page, black text) suitable
 // for saving as PDF or printing to hand to a training provider. Self-contained
-// HTML with inline styles — no external assets.
+// HTML with inline styles â€” no external assets.
 export function buildPrintHtml(profile: Profile, entries: LogEntry[], target: number): string {
   const esc = (v: string | number) =>
     String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -181,7 +239,7 @@ export function buildPrintHtml(profile: Profile, entries: LogEntry[], target: nu
   for (const e of entries) byCat[e.category] = (byCat[e.category] ?? 0) + e.hours;
 
   const detail = (label: string, value: string) =>
-    `<tr><th>${esc(label)}</th><td>${value ? esc(value) : '<span class="muted">—</span>'}</td></tr>`;
+    `<tr><th>${esc(label)}</th><td>${value ? esc(value) : '<span class="muted">â€”</span>'}</td></tr>`;
 
   const rows = sorted.length
     ? sorted.map((e) => `
@@ -192,7 +250,7 @@ export function buildPrintHtml(profile: Profile, entries: LogEntry[], target: nu
         <td>${esc(e.site)}</td>
         <td class="num">${esc(e.hours)}</td>
         <td>${e.status === "signed"
-          ? `Signed<div class="note">${esc(e.signedBy || "")}${e.signedAt ? ` · ${esc(formatDate(e.signedAt.split("T")[0]))}` : ""}</div>`
+          ? `Signed<div class="note">${esc(e.signedBy || "")}${e.signedAt ? ` Â· ${esc(formatDate(e.signedAt.split("T")[0]))}` : ""}</div>`
           : "Pending"}</td>
       </tr>`).join("")
     : `<tr><td colspan="6" class="muted center">No entries recorded.</td></tr>`;
@@ -204,7 +262,7 @@ export function buildPrintHtml(profile: Profile, entries: LogEntry[], target: nu
 
   const generated = new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Apprenticeship Logbook${profile.name ? " — " + esc(profile.name) : ""}</title>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Apprenticeship Logbook${profile.name ? " â€” " + esc(profile.name) : ""}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #14181f; margin: 32px; font-size: 12px; line-height: 1.5; }
@@ -272,6 +330,7 @@ export function buildPrintHtml(profile: Profile, entries: LogEntry[], target: nu
     </div>
   </div>
 
-  <p class="foot">Generated by ApprenticeLog — an independent tool, not affiliated with any training authority. Confirm accepted formats with your training provider before submitting.</p>
+  <p class="foot">Generated by ApprenticeLog â€” an independent tool, not affiliated with any training authority. Confirm accepted formats with your training provider before submitting.</p>
 </body></html>`;
 }
+
