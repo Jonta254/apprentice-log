@@ -8,7 +8,7 @@ Apprentice Log is an open-preview, device-local apprenticeship record workspace.
 
 - Node.js 20.9 or newer
 - npm 11.13.0 (the repository uses npm only)
-- Next.js 16.3.2
+- Next.js 16.5.3
 - React 19.2.4
 
 Install exactly from the lockfile:
@@ -34,6 +34,8 @@ The original manifest used Next.js and `eslint-config-next` 16.2.9 without a loc
 The registry later published a compatible `electron-to-chromium`, so no override or downgrade was needed. Next.js and its matched ESLint config were then patched together to 16.3.2 because npm reported high-severity advisories affecting 16.2.9 and its bundled PostCSS/Sharp versions. The resulting npm lockfile installs cleanly and reports no known vulnerabilities.
 
 A repository-local flat ESLint configuration prevents accidental inheritance from the parent workspace. Next.js-generated TypeScript settings are committed because they are mandatory for the installed framework version. ESLint 10 was evaluated but is incompatible with the React plugin bundled by this Next.js release, so the verified ESLint 9.39.5 toolchain is pinned until the upstream config supports ESLint 10.
+
+December 2026 maintenance: Next.js and its ESLint config were updated together to 16.5.3, Vitest to 4.1.12, and Zod to the patched 4.6 series; npm's compatible lockfile remediation resolved the remaining transitive findings. CI now enforces a high-severity audit gate. A clean audit is a point-in-time result, not a claim of production security certification.
 
 ## Current routes
 
