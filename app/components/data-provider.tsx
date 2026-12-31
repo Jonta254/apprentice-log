@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
   downloadName,
+  browserStorage,
   loadData,
   recoverLastValid,
   saveData,
@@ -38,7 +39,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [saveIssue, setSaveIssue] = useState<DataIssue | null>(null);
 
   const reload = useCallback(() => {
-    const next = loadData(window.localStorage);
+    const next = loadData(browserStorage);
     setResult(next);
     if (next.data) setSaveIssue(null);
   }, []);
@@ -58,7 +59,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, [reload]);
 
   const save = useCallback((next: AppDataEnvelope) => {
-    const saved = saveData(window.localStorage, next);
+    const saved = saveData(browserStorage, next);
     if (saved.ok) {
       setResult({ status: "ready", data: saved.data });
       setSaveIssue(null);
@@ -80,7 +81,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const recovery = result?.status === "recovery-required" ? result : null;
 
   function restoreSnapshot() {
-    const restored = recoverLastValid(window.localStorage);
+    let restored;
+    try { restored = recoverLastValid(browserStorage); }
+    catch { reload(); return; }
     if (restored?.ok) {
       setResult({ status: "ready", data: restored.data });
       setSaveIssue(null);
@@ -98,10 +101,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             <p>{(saveIssue ?? recovery?.issue)?.message}</p>
           </div>
           <div className="data-alert-actions">
-            {recovery && (
+            {recovery?.raw && (
               <button type="button" onClick={() => downloadText(recovery.raw, downloadName("apprentice-log-recovery"))}>
                 Download affected data
               </button>
+            )}
+            {recovery?.issue.code === "storage-unavailable" && (
+              <button type="button" onClick={reload}>Retry storage access</button>
             )}
             {recovery?.lastValid && (
               <button type="button" onClick={restoreSnapshot}>

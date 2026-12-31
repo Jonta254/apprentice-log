@@ -8,7 +8,7 @@ Apprentice Log is an open-preview, device-local apprenticeship record workspace.
 
 - Node.js 20.9 or newer
 - npm 11.13.0 (the repository uses npm only)
-- Next.js 16.3.2
+- Next.js 16.5.3
 - React 19.2.4
 
 Install exactly from the lockfile:
@@ -35,6 +35,8 @@ The registry later published a compatible `electron-to-chromium`, so no override
 
 A repository-local flat ESLint configuration prevents accidental inheritance from the parent workspace. Next.js-generated TypeScript settings are committed because they are mandatory for the installed framework version. ESLint 10 was evaluated but is incompatible with the React plugin bundled by this Next.js release, so the verified ESLint 9.39.5 toolchain is pinned until the upstream config supports ESLint 10.
 
+December 2026 maintenance: Next.js and its ESLint config were updated together to 16.5.3, Vitest to 4.1.12, and Zod to the patched 4.6 series; npm's compatible lockfile remediation resolved the remaining transitive findings. CI now enforces a high-severity audit gate. A clean audit is a point-in-time result, not a claim of production security certification.
+
 ## Current routes
 
 - `/` - public product presentation
@@ -45,6 +47,8 @@ A repository-local flat ESLint configuration prevents accidental inheritance fro
 - `/reports` - CSV, backup and printable reporting
 - `/profile` and `/settings` - report identity, target and data controls
 - `/log` and `/supervisor` - preserved redirects to the current flows
+- `/api/live` - lightweight application liveness; HTTP 200 when this route can respond
+- `/api/health` - optional server persistence readiness; HTTP 503 until Supabase configuration is available. A local-first workspace can still operate when this check is degraded.
 
 ## Architecture and roadmap
 

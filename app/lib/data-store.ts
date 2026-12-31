@@ -24,8 +24,16 @@ export const LEGACY_KEYS = {
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
+// Access the storage getter inside the guarded operations, not before them.
+// Browsers may throw a SecurityError even when retrieving window.localStorage.
+export const browserStorage: StorageLike = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
+
 export type DataIssue = {
-  code: "corrupt" | "unsupported-version" | "invalid-record" | "save-failed";
+  code: "corrupt" | "unsupported-version" | "invalid-record" | "save-failed" | "storage-unavailable";
   message: string;
   details?: string[];
 };
@@ -399,6 +407,16 @@ function migrateLegacy(storage: StorageLike, now: string): DataLoadResult {
 }
 
 export function loadData(storage: StorageLike, now = new Date().toISOString()): DataLoadResult {
+  try {
+    return readStoredData(storage, now);
+  } catch {
+    // An unreadable store is not an empty one. Never initialize or overwrite it.
+    return { status: "recovery-required", data: null, raw: "", lastValid: null,
+      issue: { code: "storage-unavailable", message: "This browser is blocking access to local records. Allow site storage, then retry. Existing records have not been cleared." } };
+  }
+}
+
+function readStoredData(storage: StorageLike, now: string): DataLoadResult {
   const raw = storage.getItem(DATA_KEY);
   if (raw === null) return migrateLegacy(storage, now);
   const parsed = readJson(raw);
