@@ -45,6 +45,8 @@ A repository-local flat ESLint configuration prevents accidental inheritance fro
 - `/reports` - CSV, backup and printable reporting
 - `/profile` and `/settings` - report identity, target and data controls
 - `/log` and `/supervisor` - preserved redirects to the current flows
+- `/api/live` - lightweight application liveness; HTTP 200 when this route can respond
+- `/api/health` - optional server persistence readiness; HTTP 503 until Supabase configuration is available. A local-first workspace can still operate when this check is degraded.
 
 ## Architecture and roadmap
 

@@ -8,7 +8,7 @@ import {
   type ApprenticeProfile,
   type WorkEntry,
 } from "./data-model";
-import { loadData, saveData, type DataIssue } from "./data-store";
+import { browserStorage, loadData, saveData, type DataIssue } from "./data-store";
 import { approveEntry, editEntry } from "./entry-transitions";
 
 export type LogEntry = {
@@ -130,7 +130,7 @@ function fromLegacyEntry(legacy: LogEntry, existing?: WorkEntry): WorkEntry {
 
 export function loadEntries(): LogEntry[] {
   if (typeof window === "undefined") return [];
-  const result = loadData(window.localStorage);
+  const result = loadData(browserStorage);
   if (!result.data) {
     emitDataStatus(result.issue);
     return result.lastValid?.entries.map(toLegacyEntry) ?? [];
@@ -140,10 +140,10 @@ export function loadEntries(): LogEntry[] {
 
 export function saveEntries(entries: LogEntry[]): void {
   if (typeof window === "undefined") return;
-  const result = loadData(window.localStorage);
+  const result = loadData(browserStorage);
   if (!result.data) { emitDataStatus(result.issue); return; }
   const byId = new Map(result.data.entries.map((entry) => [entry.id, entry]));
-  const saved = saveData(window.localStorage, {
+  const saved = saveData(browserStorage, {
     ...result.data,
     entries: entries.map((entry) => fromLegacyEntry(entry, byId.get(entry.id))),
   });
@@ -152,42 +152,42 @@ export function saveEntries(entries: LogEntry[]): void {
 
 export function loadSupervisorName(): string {
   if (typeof window === "undefined") return "";
-  return loadData(window.localStorage).data?.settings.supervisorPreviewName ?? "";
+  return loadData(browserStorage).data?.settings.supervisorPreviewName ?? "";
 }
 
 export function saveSupervisorName(name: string): void {
   if (typeof window === "undefined") return;
-  const result = loadData(window.localStorage);
+  const result = loadData(browserStorage);
   if (!result.data) { emitDataStatus(result.issue); return; }
-  const saved = saveData(window.localStorage, { ...result.data, settings: { ...result.data.settings, supervisorPreviewName: name } });
+  const saved = saveData(browserStorage, { ...result.data, settings: { ...result.data.settings, supervisorPreviewName: name } });
   emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 
 export function loadProfile(): Profile {
   if (typeof window === "undefined") return { ...EMPTY_PROFILE };
-  const profile = loadData(window.localStorage).data?.profile ?? EMPTY_APP_PROFILE;
+  const profile = loadData(browserStorage).data?.profile ?? EMPTY_APP_PROFILE;
   return { name: profile.name, trade: profile.trade, employer: profile.employer, provider: profile.provider, qualification: profile.qualification, startDate: profile.startDate };
 }
 
 export function saveProfile(profile: Profile): void {
   if (typeof window === "undefined") return;
-  const result = loadData(window.localStorage);
+  const result = loadData(browserStorage);
   if (!result.data) { emitDataStatus(result.issue); return; }
   const nextProfile: ApprenticeProfile = { ...result.data.profile, ...profile };
-  const saved = saveData(window.localStorage, { ...result.data, profile: nextProfile });
+  const saved = saveData(browserStorage, { ...result.data, profile: nextProfile });
   emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 
 export function loadTarget(): number {
   if (typeof window === "undefined") return DEFAULT_TARGET;
-  return loadData(window.localStorage).data?.settings.targetHours ?? DEFAULT_TARGET;
+  return loadData(browserStorage).data?.settings.targetHours ?? DEFAULT_TARGET;
 }
 
 export function saveTarget(hours: number): void {
   if (typeof window === "undefined") return;
-  const result = loadData(window.localStorage);
+  const result = loadData(browserStorage);
   if (!result.data) { emitDataStatus(result.issue); return; }
-  const saved = saveData(window.localStorage, { ...result.data, settings: { ...result.data.settings, targetHours: hours } });
+  const saved = saveData(browserStorage, { ...result.data, settings: { ...result.data.settings, targetHours: hours } });
   emitDataStatus(saved.ok ? undefined : saved.issue);
 }
 

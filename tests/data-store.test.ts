@@ -63,6 +63,18 @@ function migratedData(): { storage: MemoryStorage; data: AppDataEnvelope } {
 }
 
 describe("local data migration and recovery", () => {
+  it("does not interpret denied reads as an empty workspace or write replacement data", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(DATA_KEY, "existing record");
+    const denied: StorageLike = {
+      getItem: () => { throw new DOMException("Storage blocked", "SecurityError"); },
+      setItem: () => { throw new Error("Unexpected write"); },
+      removeItem: () => { throw new Error("Unexpected removal"); },
+    };
+    const result = loadData(denied, NOW);
+    expect(result).toMatchObject({ status: "recovery-required", data: null, raw: "", lastValid: null, issue: { code: "storage-unavailable" } });
+    expect(storage.getItem(DATA_KEY)).toBe("existing record");
+  });
   it("migrates every legacy key without deleting the originals", () => {
     const { storage, data } = migratedData();
     expect(data.entries).toHaveLength(1);
